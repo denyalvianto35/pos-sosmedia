@@ -15,10 +15,43 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(16, 185, 129, 0.08), transparent 40%),
+        radial-gradient(circle at 90% 10%, rgba(20, 184, 166, 0.07), transparent 35%),
+        #F8FAFC;
+      -webkit-tap-highlight-color: transparent;
+      scroll-behavior: smooth;
+    }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 12px); }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .glass-bar {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-color: rgba(226, 232, 240, 0.7);
+    }
+    .luxury-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .luxury-card:hover {
+      border-color: rgba(16, 185, 129, 0.35);
+      box-shadow: 0 10px 28px -6px rgba(16, 185, 129, 0.12);
+    }
+    .btn-luxury {
+      background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+      box-shadow: 0 6px 16px -4px rgba(5, 150, 105, 0.35);
+    }
+    .btn-luxury:hover {
+      box-shadow: 0 8px 20px -4px rgba(5, 150, 105, 0.45);
+      filter: brightness(1.03);
+    }
     @media print {
       body * { visibility: hidden; }
       #receiptPrintArea, #receiptPrintArea * { visibility: visible; }
@@ -29,8 +62,9 @@
       .no-print { display: none !important; }
     }
   </style>
+
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<body class="text-slate-800 min-h-screen flex flex-col">
 
   <!-- LOADING OVERLAY -->
   <div id="loadingOverlay" class="fixed inset-0 bg-white/90 z-50 flex flex-col items-center justify-center hidden">
