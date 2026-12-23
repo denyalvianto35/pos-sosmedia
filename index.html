@@ -1106,13 +1106,103 @@
 
     initApp();
   </script>
-    <script>
+     <!-- Tombol Floating Install App -->
+  <div id="pwaInstallBanner" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-emerald-600 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <img src="/icon.jpeg" alt="POS" class="w-10 h-10 rounded-xl bg-white p-0.5 shrink-0 object-cover" />
+      <div class="min-w-0">
+        <p class="text-sm font-bold leading-tight truncate">Install Aplikasi POS</p>
+        <p class="text-[11px] text-emerald-100 truncate">Buka lebih cepat & full-screen di HP</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="pwaInstallBtn" type="button" class="bg-white text-emerald-700 text-xs font-bold px-3 py-1.5 rounded-xl active:scale-95 transition">
+        Install
+      </button>
+      <button id="pwaCloseBtn" type="button" class="text-emerald-100 hover:text-white text-lg leading-none px-1" aria-label="Tutup">
+        &times;
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Panduan Install Khusus iPhone (Safari) -->
+  <div id="iosInstallModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-3 text-slate-800">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">Install di iPhone (Safari)</h3>
+        <button id="iosModalClose" type="button" class="text-slate-400 text-2xl leading-none">&times;</button>
+      </div>
+      <ol class="text-sm space-y-2 list-decimal list-inside text-slate-600">
+        <li>Ketuk tombol <b>Share</b> (ikon kotak dengan panah ke atas) di bawah layar Safari.</li>
+        <li>Geser ke bawah, lalu pilih <b>Tambah ke Layar Utama (Add to Home Screen)</b>.</li>
+        <li>Ketuk <b>Tambah</b> di pojok kanan atas.</li>
+      </ol>
+      <button id="iosModalOk" type="button" class="w-full bg-emerald-600 text-white text-sm font-bold py-2.5 rounded-xl">
+        Mengerti
+      </button>
+    </div>
+  </div>
+
+  <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js').catch(() => {});
       });
     }
+
+    (function () {
+      const banner = document.getElementById('pwaInstallBanner');
+      const installBtn = document.getElementById('pwaInstallBtn');
+      const closeBtn = document.getElementById('pwaCloseBtn');
+      const iosModal = document.getElementById('iosInstallModal');
+      const iosClose = document.getElementById('iosModalClose');
+      const iosOk = document.getElementById('iosModalOk');
+
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const isDismissed = sessionStorage.getItem('pwa_banner_closed') === '1';
+      const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+      let deferredPrompt = null;
+
+      if (isStandalone || isDismissed) return;
+
+      // Untuk Android / Chrome / Edge
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        banner.classList.remove('hidden');
+      });
+
+      // Untuk iPhone (Safari)
+      if (isIos) {
+        banner.classList.remove('hidden');
+      }
+
+      installBtn.addEventListener('click', async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          const { outcome } = await deferredPrompt.userChoice;
+          if (outcome === 'accepted') banner.classList.add('hidden');
+          deferredPrompt = null;
+        } else if (isIos) {
+          iosModal.classList.remove('hidden');
+        }
+      });
+
+      closeBtn.addEventListener('click', () => {
+        banner.classList.add('hidden');
+        sessionStorage.setItem('pwa_banner_closed', '1');
+      });
+
+      [iosClose, iosOk].forEach((el) => {
+        el.addEventListener('click', () => iosModal.classList.add('hidden'));
+      });
+
+      window.addEventListener('appinstalled', () => {
+        banner.classList.add('hidden');
+      });
+    })();
   </script>
+ 
 
 </body>
 </html>
