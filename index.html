@@ -1003,15 +1003,34 @@
       setLoading(true);
       await db.from('transactions').update({ status: 'voided', void_reason: reason, voided_by: currentProfile.id }).eq('id', id);
       await db.from('audit_logs').insert([{ store_id: currentProfile.store_id, user_id: currentProfile.id, action: 'VOID_TRANSACTION', details: { invoice: inv, reason } }]);
-          // Kembalikan stok produk yang di-void
-    const { data: items } = await db.from('transaction_items').select('product_id, qty').eq('transaction_id', id);
-    for (const item of (items || [])) {
-      const prod = products.find(p => p.id === item.product_id);
-      if (prod) {
-        const newStock = Number(prod.stock || 0) + Number(item.qty || 0);
-        await db.from('products').update({ stock: newStock }).eq('id', prod.id);
+          // Kembalikan stok produk yang di-void (langsung baca dari database)
+    const { data: items, error: errItems } = await db
+      .from('transaction_items')
+      .select('product_id, qty')
+      .eq('transaction_id', id);
+
+    if (errItems) {
+      alert('Gagal membaca item transaksi: ' + errItems.message);
+    } else {
+      for (const item of (items || [])) {
+        const { data: prod } = await db
+          .from('products')
+          .select('stock')
+          .eq('id', item.product_id)
+          .single();
+
+        if (prod) {
+          const newStock = Number(prod.stock || 0) + Number(item.qty || 0);
+          const { error: errUpd } = await db
+            .from('products')
+            .update({ stock: newStock })
+            .eq('id', item.product_id);
+          if (errUpd) alert('Gagal kembalikan stok: ' + errUpd.message);
+        }
       }
     }
+    await loadProducts();
+
     await loadProducts();
 
       await loadTransactions();
