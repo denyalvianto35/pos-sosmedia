@@ -203,10 +203,11 @@
     <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-3">
       <h3 class="font-bold text-base">Tambah Produk Baru</h3>
       <input type="text" id="prodName" placeholder="Nama Produk" class="w-full px-3 py-2 rounded-xl border text-sm">
-      <input type="text" id="prodCategory" placeholder="Kategori (mis: Minuman)" class="w-full px-3 py-2 rounded-xl border text-sm">
+      <input type="text" id="prodCategory" placeholder="Kategori (mis: Minuman, Makanan, Snack)" class="w-full px-3 py-2 rounded-xl border text-sm">
       <input type="number" id="prodCost" placeholder="Harga Modal (Rp)" class="w-full px-3 py-2 rounded-xl border text-sm">
       <input type="number" id="prodSell" placeholder="Harga Jual (Rp)" class="w-full px-3 py-2 rounded-xl border text-sm">
       <input type="number" id="prodStock" placeholder="Stok Awal" class="w-full px-3 py-2 rounded-xl border text-sm">
+      <input type="url" id="prodImage" placeholder="Link Foto Produk (opsional)" class="w-full px-3 py-2 rounded-xl border text-sm">
       <div class="flex gap-2 pt-2">
         <button onclick="closeProductModal()" class="flex-1 py-2 rounded-xl border text-sm font-semibold">Batal</button>
         <button onclick="saveProduct()" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Simpan</button>
@@ -255,6 +256,15 @@
 
     const rp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
     const setLoading = (v) => document.getElementById('loadingOverlay').classList.toggle('hidden', !v);
+
+    function getCategoryVisual(category = '', name = '') {
+      const text = (category + ' ' + name).toLowerCase();
+      if (text.includes('kopi') || text.includes('coffee') || text.includes('latte')) return { emoji: '☕', bg: 'from-amber-100 to-orange-100' };
+      if (text.includes('minum') || text.includes('teh') || text.includes('jus') || text.includes('es ')) return { emoji: '🥤', bg: 'from-sky-100 to-cyan-100' };
+      if (text.includes('nasi') || text.includes('ayam') || text.includes('mie') || text.includes('makan')) return { emoji: '🍛', bg: 'from-emerald-100 to-teal-100' };
+      if (text.includes('snack') || text.includes('kentang') || text.includes('roti') || text.includes('kue')) return { emoji: '🍟', bg: 'from-yellow-100 to-amber-100' };
+      return { emoji: '📦', bg: 'from-slate-100 to-slate-200' };
+    }
 
     // AUTH INIT
     async function initApp() {
@@ -346,14 +356,21 @@
         grid.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400 py-8">Belum ada produk.</div>`;
         return;
       }
-      grid.innerHTML = filtered.map(p => `
-        <button onclick="addToCart('${p.id}')" class="bg-white p-3 rounded-2xl border border-slate-200 text-left hover:border-emerald-400 active:scale-[0.98] transition shadow-sm">
-          <p class="text-[10px] font-semibold text-slate-400 uppercase">${p.category}</p>
-          <p class="font-bold text-xs text-slate-800 mt-0.5 line-clamp-2">${p.name}</p>
-          <p class="text-emerald-600 font-bold text-sm mt-1.5">${rp(p.sell_price)}</p>
-          <p class="text-[10px] text-slate-400 mt-0.5">Stok: ${p.stock}</p>
-        </button>
-      `).join('');
+      grid.innerHTML = filtered.map(p => {
+        const vis = getCategoryVisual(p.category, p.name);
+        const media = p.image_url
+          ? `<img src="${p.image_url}" alt="${p.name}" class="w-full h-24 object-cover rounded-xl mb-2 bg-slate-100" onerror="this.style.display='none'">`
+          : `<div class="w-full h-24 rounded-xl mb-2 bg-gradient-to-br ${vis.bg} flex items-center justify-center text-4xl">${vis.emoji}</div>`;
+        return `
+          <button onclick="addToCart('${p.id}')" class="bg-white p-2.5 rounded-2xl border border-slate-200 text-left hover:border-emerald-400 active:scale-[0.98] transition shadow-sm flex flex-col">
+            ${media}
+            <p class="text-[10px] font-semibold text-slate-400 uppercase">${p.category}</p>
+            <p class="font-bold text-xs text-slate-800 mt-0.5 line-clamp-2 leading-snug">${p.name}</p>
+            <p class="text-emerald-600 font-bold text-sm mt-auto pt-1.5">${rp(p.sell_price)}</p>
+            <p class="text-[10px] text-slate-400">Stok: ${p.stock}</p>
+          </button>
+        `;
+      }).join('');
     }
 
     function renderManageProducts() {
@@ -362,14 +379,21 @@
         el.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Belum ada produk.</p>`;
         return;
       }
-      el.innerHTML = products.map(p => `
-        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 flex items-center justify-between">
-          <div>
-            <p class="font-bold text-sm text-slate-800">${p.name}</p>
-            <p class="text-xs text-slate-500">Modal: ${rp(p.cost_price)} • Jual: <strong class="text-emerald-600">${rp(p.sell_price)}</strong> • Stok: ${p.stock}</p>
+      el.innerHTML = products.map(p => {
+        const vis = getCategoryVisual(p.category, p.name);
+        const thumb = p.image_url
+          ? `<img src="${p.image_url}" alt="${p.name}" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-slate-100">`
+          : `<div class="w-12 h-12 rounded-xl bg-gradient-to-br ${vis.bg} flex items-center justify-center text-2xl shrink-0">${vis.emoji}</div>`;
+        return `
+          <div class="bg-white p-3 rounded-2xl border border-slate-200 flex items-center gap-3">
+            ${thumb}
+            <div class="min-w-0">
+              <p class="font-bold text-sm text-slate-800 truncate">${p.name}</p>
+              <p class="text-xs text-slate-500">Modal: ${rp(p.cost_price)} • Jual: <strong class="text-emerald-600">${rp(p.sell_price)}</strong> • Stok: ${p.stock}</p>
+            </div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function openProductModal() { document.getElementById('productModal').classList.remove('hidden'); document.getElementById('productModal').classList.add('flex'); }
@@ -381,13 +405,14 @@
       const cost_price = Number(document.getElementById('prodCost').value || 0);
       const sell_price = Number(document.getElementById('prodSell').value || 0);
       const stock = Number(document.getElementById('prodStock').value || 0);
+      const image_url = document.getElementById('prodImage').value.trim() || null;
       if (!name || !sell_price) return alert('Nama dan harga jual wajib diisi.');
       setLoading(true);
-      const { error } = await db.from('products').insert([{ store_id: currentProfile.store_id, name, category, cost_price, sell_price, stock }]);
+      const { error } = await db.from('products').insert([{ store_id: currentProfile.store_id, name, category, cost_price, sell_price, stock, image_url }]);
       setLoading(false);
       if (error) return alert('Gagal menambah produk: ' + error.message);
       closeProductModal();
-      ['prodName','prodCategory','prodCost','prodSell','prodStock'].forEach(id => document.getElementById(id).value = '');
+      ['prodName','prodCategory','prodCost','prodSell','prodStock','prodImage'].forEach(id => document.getElementById(id).value = '');
       await loadProducts();
     }
 
