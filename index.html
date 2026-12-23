@@ -1008,6 +1008,7 @@
       .from('transaction_items')
       .select('product_id, qty')
       .eq('transaction_id', id);
+alert('ID: ' + id + ' | Item ketemu: ' + (items ? items.length : 'null'));
 
     if (errItems) {
       alert('Gagal membaca item transaksi: ' + errItems.message);
