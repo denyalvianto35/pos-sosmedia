@@ -16,41 +16,52 @@
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
+    <style>
     body {
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       background:
-        radial-gradient(circle at 10% 0%, rgba(16, 185, 129, 0.08), transparent 40%),
-        radial-gradient(circle at 90% 10%, rgba(20, 184, 166, 0.07), transparent 35%),
-        #F8FAFC;
+        radial-gradient(circle at 0% 0%, rgba(16, 185, 129, 0.16), transparent 45%),
+        radial-gradient(circle at 100% 0%, rgba(15, 118, 110, 0.14), transparent 40%),
+        #F1F5F9;
       -webkit-tap-highlight-color: transparent;
       scroll-behavior: smooth;
     }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 12px); }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .glass-bar {
-      background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-color: rgba(226, 232, 240, 0.7);
+      background: linear-gradient(135deg, #064E3B 0%, #022C22 100%);
+      color: #FFFFFF;
+      border-color: rgba(16, 185, 129, 0.25);
+      box-shadow: 0 10px 25px -5px rgba(2, 44, 34, 0.25);
+    }
+    .glass-bar h1, .glass-bar a, .glass-bar p { color: #FFFFFF !important; }
+    .glass-bar #roleBadge {
+      background: rgba(16, 185, 129, 0.25) !important;
+      color: #6EE7B7 !important;
+      border: 1px solid rgba(110, 231, 183, 0.35);
+    }
+    .glass-bar button {
+      background: rgba(255, 255, 255, 0.12) !important;
+      color: #FFFFFF !important;
+      border-color: rgba(255, 255, 255, 0.2) !important;
+    }
+    .floating-nav {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 12px 35px -5px rgba(15, 23, 42, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.8);
     }
     .luxury-card {
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid rgba(226, 232, 240, 0.8);
-      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02);
-      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      background: #FFFFFF;
+      border: 1px solid rgba(203, 213, 225, 0.7);
+      box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
-    .luxury-card:hover {
-      border-color: rgba(16, 185, 129, 0.35);
-      box-shadow: 0 10px 28px -6px rgba(16, 185, 129, 0.12);
-    }
+    .luxury-card:active { transform: scale(0.96); }
     .btn-luxury {
-      background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
-      box-shadow: 0 6px 16px -4px rgba(5, 150, 105, 0.35);
-    }
-    .btn-luxury:hover {
-      box-shadow: 0 8px 20px -4px rgba(5, 150, 105, 0.45);
-      filter: brightness(1.03);
+      background: linear-gradient(135deg, #10B981 0%, #0D9488 100%);
+      box-shadow: 0 6px 18px -4px rgba(16, 185, 129, 0.5);
     }
     @media print {
       body * { visibility: hidden; }
@@ -62,6 +73,7 @@
       .no-print { display: none !important; }
     }
   </style>
+
 
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
@@ -438,7 +450,8 @@
     </main>
 
     <!-- BOTTOM NAV -->
-    <nav class="fixed bottom-0 inset-x-0 glass-bar border-t safe-bottom z-30">
+    <nav class="fixed bottom-3 inset-x-3 max-w-md mx-auto floating-nav rounded-3xl safe-bottom z-30">
+
 
       <div class="max-w-3xl mx-auto flex justify-around py-2">
         <button onclick="switchTab('pos')" id="nav-pos" class="nav-btn flex flex-col items-center gap-0.5 text-emerald-600 text-[11px] font-semibold px-2">
