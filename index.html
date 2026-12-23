@@ -1143,7 +1143,7 @@
     </div>
   </div>
 
-  <script>
+    <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -1161,21 +1161,22 @@
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
       const isDismissed = sessionStorage.getItem('pwa_banner_closed') === '1';
       const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+      const isAndroid = /android/i.test(window.navigator.userAgent);
       let deferredPrompt = null;
 
       if (isStandalone || isDismissed) return;
 
-      // Untuk Android / Chrome / Edge
+      // Tampilkan banner di iPhone maupun Android
+      if (isIos || isAndroid) {
+        banner.classList.remove('hidden');
+      }
+
+      // Tangkap prompt install otomatis (Android / Chrome / Edge)
       window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredPrompt = e;
         banner.classList.remove('hidden');
       });
-
-      // Untuk iPhone (Safari)
-      if (isIos) {
-        banner.classList.remove('hidden');
-      }
 
       installBtn.addEventListener('click', async () => {
         if (deferredPrompt) {
@@ -1185,6 +1186,8 @@
           deferredPrompt = null;
         } else if (isIos) {
           iosModal.classList.remove('hidden');
+        } else {
+          alert('Untuk memasang di Android:\n1. Ketuk titik tiga (⋮) di pojok kanan atas Chrome.\n2. Pilih "Install aplikasi" atau "Tambahkan ke layar utama".');
         }
       });
 
@@ -1202,6 +1205,7 @@
       });
     })();
   </script>
+
  
 
 </body>
