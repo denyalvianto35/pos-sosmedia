@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>POS by Sosmedia.digital</title>
+  <title>POS by Sosmedia.digital — Kasir Anti-Curang untuk UMKM</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 12px); }
     @media print {
       body * { visibility: hidden; }
@@ -29,112 +29,205 @@
     <p class="text-sm font-medium text-slate-600">Memuat data...</p>
   </div>
 
-  <!-- LOGIN & REGISTER SCREEN -->
-  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-50 to-slate-100">
-    <div class="w-full max-w-sm bg-white rounded-2xl shadow-xl border border-slate-100 p-6">
-      <div class="text-center mb-5">
-        <div class="w-14 h-14 bg-emerald-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-md font-bold text-2xl">
+  <!-- PUBLIC LANDING PAGE + LOGIN & REGISTER SCREEN -->
+  <div id="loginScreen" class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-slate-100">
+    <!-- TOP NAVBAR -->
+    <header class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 bg-emerald-600 text-white rounded-xl flex items-center justify-center font-extrabold text-lg shadow-sm">
           P
         </div>
-        <h1 class="text-xl font-bold text-slate-900">POS by Sosmedia.digital</h1>
-        <p class="text-xs text-slate-500 mt-1">Sistem Kasir Anti-Curang untuk UMKM</p>
+        <div>
+          <p class="font-bold text-slate-900 text-sm leading-tight">POS by Sosmedia.digital</p>
+          <p class="text-[10px] text-emerald-600 font-semibold">Sistem Kasir UMKM</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="scrollToAuth('login')" class="text-xs font-semibold text-slate-700 px-3 py-1.5 rounded-lg hover:bg-slate-100">Masuk</button>
+        <button type="button" onclick="scrollToAuth('register')" class="text-xs font-semibold bg-emerald-600 text-white px-3.5 py-1.5 rounded-lg shadow-sm hover:bg-emerald-700">Coba Gratis</button>
+      </div>
+    </header>
+
+    <div class="max-w-5xl mx-auto px-4 pt-4 pb-16 grid lg:grid-cols-12 gap-8 items-start">
+      <!-- LEFT: PROMOSI / LANDING PAGE -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="space-y-3">
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
+            🚀 Gratis Coba 14 Hari • Langsung Aktif
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900 leading-tight">
+            Aplikasi Kasir Online <span class="text-emerald-600">Anti-Curang</span> untuk UMKM Modern
+          </h1>
+          <p class="text-sm text-slate-600 leading-relaxed max-w-xl">
+            Pantau omzet, stok, laba bersih, dan aktivitas kasir langsung dari HP. Setiap karyawan pakai akun sendiri sehingga semua transaksi dan tutup shift tercatat rapi tanpa celah.
+          </p>
+          <div class="flex flex-wrap gap-2.5 pt-1">
+            <button type="button" onclick="scrollToAuth('register')" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow-md transition">
+              Daftar Toko Baru (Gratis)
+            </button>
+            <a href="https://wa.me/6289671206291?text=Halo%20Admin%20Sosmedia.digital%2C%20saya%20mau%20tanya%20tentang%20aplikasi%20POS." target="_blank"
+              class="px-5 py-2.5 bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-semibold rounded-xl text-sm transition">
+              Tanya Admin WA
+            </a>
+          </div>
+        </div>
+
+        <!-- 4 FITUR UNGGULAN -->
+        <div class="grid sm:grid-cols-2 gap-3 pt-2">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-1">
+            <p class="text-lg">🔒</p>
+            <h3 class="font-bold text-sm text-slate-900">Tutup Shift Anti-Curang</h3>
+            <p class="text-xs text-slate-500">Kasir input uang fisik (Blind Close), sistem otomatis hitung selisihnya khusus untuk Owner.</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-1">
+            <p class="text-lg">👥</p>
+            <h3 class="font-bold text-sm text-slate-900">Akun Kasir Terpisah</h3>
+            <p class="text-xs text-slate-500">Karyawan gabung pakai Kode Toko & email sendiri. Tidak bisa intip omzet, modal, atau laba.</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-1">
+            <p class="text-lg">🛡️</p>
+            <h3 class="font-bold text-sm text-slate-900">Audit Log & Void Nota</h3>
+            <p class="text-xs text-slate-500">Hanya Owner yang bisa membatalkan transaksi, lengkap dengan alasan dan riwayat audit.</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-1">
+            <p class="text-lg">🧾</p>
+            <h3 class="font-bold text-sm text-slate-900">Struk Thermal & WhatsApp</h3>
+            <p class="text-xs text-slate-500">Mendukung Tunai, QRIS, Transfer. Cetak struk 58mm atau kirim nota rapi langsung ke WA pembeli.</p>
+          </div>
+        </div>
+
+        <!-- INFO PAKET HARGA -->
+        <div class="bg-white p-5 rounded-2xl border border-emerald-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900">Mulai Gratis, Lanjut Hemat</h3>
+              <p class="text-xs text-slate-500">Cocok untuk kedai kopi, warung makan, toko kelontong, dan ritel</p>
+            </div>
+            <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Trial 14 Hari Rp0
+            </span>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <p class="font-bold text-slate-800">Trial 14 Hari</p>
+              <p class="text-emerald-600 font-extrabold text-base mt-0.5">Gratis</p>
+              <p class="text-[11px] text-slate-500 mt-1">Semua fitur terbuka. Langsung aktif tanpa menunggu admin.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
+              <p class="font-bold text-slate-800">Paket Berlangganan</p>
+              <p class="text-emerald-700 font-extrabold text-base mt-0.5">Mulai Bulanan</p>
+              <p class="text-[11px] text-slate-600 mt-1">Perpanjang mudah via WhatsApp. Tanpa biaya instalasi.</p>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- SWITCH TAB LOGIN / DAFTAR TOKO / DAFTAR KASIR -->
-      <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl mb-5 text-[11px] font-semibold">
-        <button type="button" id="authTabLogin" onclick="switchAuthTab('login')" class="py-2 rounded-lg bg-white text-slate-900 shadow-sm transition">Masuk</button>
-        <button type="button" id="authTabRegister" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-slate-500 transition">Daftar Toko</button>
-        <button type="button" id="authTabCashier" onclick="switchAuthTab('cashier')" class="py-2 rounded-lg text-slate-500 transition">Daftar Kasir</button>
+      <!-- RIGHT: AUTH CARD (MASUK / DAFTAR TOKO / DAFTAR KASIR) -->
+      <div id="authCard" class="lg:col-span-5 w-full max-w-sm mx-auto bg-white rounded-2xl shadow-xl border border-slate-100 p-6 lg:sticky lg:top-6">
+        <div class="text-center mb-5">
+          <div class="w-12 h-12 bg-emerald-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-2.5 shadow-md font-bold text-xl">
+            P
+          </div>
+          <h2 class="text-lg font-bold text-slate-900">Akses Aplikasi POS</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Masuk atau daftarkan toko/kasir baru</p>
+        </div>
+
+        <!-- SWITCH TAB LOGIN / DAFTAR TOKO / DAFTAR KASIR -->
+        <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl mb-5 text-[11px] font-semibold">
+          <button type="button" id="authTabLogin" onclick="switchAuthTab('login')" class="py-2 rounded-lg bg-white text-slate-900 shadow-sm transition">Masuk</button>
+          <button type="button" id="authTabRegister" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-slate-500 transition">Daftar Toko</button>
+          <button type="button" id="authTabCashier" onclick="switchAuthTab('cashier')" class="py-2 rounded-lg text-slate-500 transition">Daftar Kasir</button>
+        </div>
+
+        <!-- FORM LOGIN -->
+        <form id="loginForm" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Email Akun</label>
+            <input type="email" id="loginEmail" required placeholder="contoh@toko.com"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+            <input type="password" id="loginPassword" required placeholder="••••••••"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <p id="loginError" class="text-xs text-red-600 font-medium hidden"></p>
+          <button type="submit"
+            class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm shadow-sm transition">
+            Masuk ke Aplikasi
+          </button>
+        </form>
+
+        <!-- FORM REGISTER TOKO BARU (OWNER) -->
+        <form id="registerForm" class="space-y-3 hidden">
+          <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] rounded-xl p-2.5 font-medium">
+            Gratis coba <strong>Trial 14 Hari</strong>. Langsung aktif tanpa menunggu admin!
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Toko / Usaha</label>
+            <input type="text" id="regStoreName" required placeholder="Contoh: Kedai Kopi Maju"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pemilik</label>
+            <input type="text" id="regOwnerName" required placeholder="Nama Lengkap"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Email</label>
+            <input type="email" id="regEmail" required placeholder="email@toko.com"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+            <input type="password" id="regPassword" required minlength="6" placeholder="Minimal 6 karakter"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <p id="regError" class="text-xs text-red-600 font-medium hidden"></p>
+          <p id="regSuccess" class="text-xs text-emerald-700 font-medium hidden"></p>
+          <button type="submit"
+            class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm shadow-sm transition">
+            Daftar & Aktifkan Trial 14 Hari
+          </button>
+        </form>
+
+        <!-- FORM REGISTER KASIR (JOIN CODE) -->
+        <form id="cashierForm" class="space-y-3 hidden">
+          <div class="bg-sky-50 border border-sky-200 text-sky-800 text-[11px] rounded-xl p-2.5 font-medium">
+            Minta <strong>Kode Gabung Toko</strong> dari Owner untuk masuk sebagai karyawan/kasir.
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Gabung Toko</label>
+            <input type="text" id="casJoinCode" required placeholder="Contoh: POS-A1B2C3"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap Karyawan</label>
+            <input type="text" id="casFullName" required placeholder="Nama Kasir"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Email Karyawan</label>
+            <input type="email" id="casEmail" required placeholder="kasir@email.com"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+            <input type="password" id="casPassword" required minlength="6" placeholder="Minimal 6 karakter"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <p id="casError" class="text-xs text-red-600 font-medium hidden"></p>
+          <p id="casSuccess" class="text-xs text-emerald-700 font-medium hidden"></p>
+          <button type="submit"
+            class="w-full py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl text-sm shadow-sm transition">
+            Gabung sebagai Kasir
+          </button>
+        </form>
+
+        <p class="text-center text-[11px] text-slate-400 mt-6">
+          Sistem Kasir oleh <a href="https://sosmedia.digital" target="_blank" class="text-emerald-600 font-semibold hover:underline">sosmedia.digital</a>
+        </p>
       </div>
-
-      <!-- FORM LOGIN -->
-      <form id="loginForm" class="space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Email Akun</label>
-          <input type="email" id="loginEmail" required placeholder="contoh@toko.com"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
-          <input type="password" id="loginPassword" required placeholder="••••••••"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-        </div>
-        <p id="loginError" class="text-xs text-red-600 font-medium hidden"></p>
-        <button type="submit"
-          class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm shadow-sm transition">
-          Masuk ke Aplikasi
-        </button>
-      </form>
-
-      <!-- FORM REGISTER TOKO BARU (OWNER) -->
-      <form id="registerForm" class="space-y-3 hidden">
-        <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] rounded-xl p-2.5 font-medium">
-          Gratis coba <strong>Trial 14 Hari</strong>. Langsung aktif tanpa menunggu admin!
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Toko / Usaha</label>
-          <input type="text" id="regStoreName" required placeholder="Contoh: Kedai Kopi Maju"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pemilik</label>
-          <input type="text" id="regOwnerName" required placeholder="Nama Lengkap"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Email</label>
-          <input type="email" id="regEmail" required placeholder="email@toko.com"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
-          <input type="password" id="regPassword" required minlength="6" placeholder="Minimal 6 karakter"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-        </div>
-        <p id="regError" class="text-xs text-red-600 font-medium hidden"></p>
-        <p id="regSuccess" class="text-xs text-emerald-700 font-medium hidden"></p>
-        <button type="submit"
-          class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm shadow-sm transition">
-          Daftar & Aktifkan Trial 14 Hari
-        </button>
-      </form>
-
-      <!-- FORM REGISTER KASIR (JOIN CODE) -->
-      <form id="cashierForm" class="space-y-3 hidden">
-        <div class="bg-sky-50 border border-sky-200 text-sky-800 text-[11px] rounded-xl p-2.5 font-medium">
-          Minta <strong>Kode Gabung Toko</strong> dari Owner untuk masuk sebagai karyawan/kasir.
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Gabung Toko</label>
-          <input type="text" id="casJoinCode" required placeholder="Contoh: POS-A1B2C3"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap Karyawan</label>
-          <input type="text" id="casFullName" required placeholder="Nama Kasir"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Email Karyawan</label>
-          <input type="email" id="casEmail" required placeholder="kasir@email.com"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
-          <input type="password" id="casPassword" required minlength="6" placeholder="Minimal 6 karakter"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-        </div>
-        <p id="casError" class="text-xs text-red-600 font-medium hidden"></p>
-        <p id="casSuccess" class="text-xs text-emerald-700 font-medium hidden"></p>
-        <button type="submit"
-          class="w-full py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl text-sm shadow-sm transition">
-          Gabung sebagai Kasir
-        </button>
-      </form>
-
-      <p class="text-center text-[11px] text-slate-400 mt-6">
-        Sistem Kasir oleh <a href="https://sosmedia.digital" target="_blank" class="text-emerald-600 font-semibold hover:underline">sosmedia.digital</a>
-      </p>
     </div>
   </div>
 
@@ -380,6 +473,11 @@
 
     const rp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
     const setLoading = (v) => document.getElementById('loadingOverlay').classList.toggle('hidden', !v);
+
+    function scrollToAuth(mode) {
+      switchAuthTab(mode);
+      document.getElementById('authCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
 
     function switchAuthTab(mode) {
       document.getElementById('loginForm').classList.toggle('hidden', mode !== 'login');
