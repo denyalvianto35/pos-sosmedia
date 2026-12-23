@@ -390,6 +390,14 @@
       <!-- TAB 4: LAPORAN, KARYAWAN & AUDIT (OWNER ONLY) -->
       <section id="tab-report" class="hidden space-y-4">
         <h2 class="font-bold text-base">Laporan, Karyawan & Audit</h2>
+                <div class="flex gap-1.5 overflow-x-auto pb-1">
+          <button type="button" onclick="setReportFilter('all')" id="rf-all" class="rf-btn px-3 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-600 text-white whitespace-nowrap">Semua</button>
+          <button type="button" onclick="setReportFilter('today')" id="rf-today" class="rf-btn px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Hari Ini</button>
+          <button type="button" onclick="setReportFilter('week')" id="rf-week" class="rf-btn px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">7 Hari</button>
+          <button type="button" onclick="setReportFilter('month')" id="rf-month" class="rf-btn px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Bulan Ini</button>
+          <button type="button" onclick="setReportFilter('year')" id="rf-year" class="rf-btn px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">Tahun Ini</button>
+        </div>
+
         <div class="grid grid-cols-2 gap-3">
           <div class="bg-white p-4 rounded-2xl border border-slate-200">
             <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Omzet</p>
@@ -1210,13 +1218,44 @@
       alert('Laporan tutup shift berhasil dikirim ke Owner!');
     }
 
+        let reportFilter = 'all';
+
+    function setReportFilter(mode) {
+      reportFilter = mode;
+      document.querySelectorAll('.rf-btn').forEach(b => {
+        b.className = 'rf-btn px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap';
+      });
+      const active = document.getElementById('rf-' + mode);
+      if (active) active.className = 'rf-btn px-3 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-600 text-white whitespace-nowrap';
+      loadReportAndAudit();
+    }
+
     // REPORT, STAFF & AUDIT
     async function loadReportAndAudit() {
-      const { data: trxs } = await db.from('transactions').select('total_amount,total_cost,status').eq('store_id', currentProfile.store_id).eq('status', 'completed');
+      let query = db.from('transactions')
+        .select('total_amount,total_cost,status,created_at')
+        .eq('store_id', currentProfile.store_id)
+        .eq('status', 'completed');
+
+      const now = new Date();
+      if (reportFilter === 'today') {
+        query = query.gte('created_at', new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString());
+      } else if (reportFilter === 'week') {
+        const w = new Date(now);
+        w.setDate(now.getDate() - 7);
+        query = query.gte('created_at', w.toISOString());
+      } else if (reportFilter === 'month') {
+        query = query.gte('created_at', new Date(now.getFullYear(), now.getMonth(), 1).toISOString());
+      } else if (reportFilter === 'year') {
+        query = query.gte('created_at', new Date(now.getFullYear(), 0, 1).toISOString());
+      }
+
+      const { data: trxs } = await query;
       const omzet = (trxs || []).reduce((s, t) => s + Number(t.total_amount), 0);
       const cost = (trxs || []).reduce((s, t) => s + Number(t.total_cost), 0);
       document.getElementById('repOmzet').textContent = rp(omzet);
       document.getElementById('repProfit').textContent = rp(omzet - cost);
+
 
       await loadStaffList();
 
