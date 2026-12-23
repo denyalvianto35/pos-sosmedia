@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>POS by Sosmedia.digital — Kasir Anti-Curang untuk UMKM</title>
-    <link rel="manifest" href="/manifest.json" />
+  <link rel="manifest" href="/manifest.json" />
   <meta name="theme-color" content="#059669" />
   <link rel="apple-touch-icon" href="/icon.jpeg" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -13,7 +13,7 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -285,8 +285,9 @@
       <!-- TAB 1: KASIR (POS) -->
       <section id="tab-pos" class="space-y-4">
         <div class="flex items-center justify-between gap-2">
-          <input type="text" id="searchProduct" oninput="renderPosProducts()" placeholder="Cari produk..."
+          <input type="text" id="searchProduct" oninput="renderPosProducts()" onkeydown="handlePosBarcodeKey(event)" placeholder="Cari produk / scan barcode..."
             class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <button type="button" onclick="openBarcodeScanner('pos')" class="px-3 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold whitespace-nowrap">📷 Scan</button>
           <button onclick="loadProducts()" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-600">↻</button>
         </div>
 
@@ -434,10 +435,26 @@
       <input type="number" id="prodSell" placeholder="Harga Jual (Rp)" class="w-full px-3 py-2 rounded-xl border text-sm">
       <input type="number" id="prodStock" placeholder="Stok" class="w-full px-3 py-2 rounded-xl border text-sm">
       <input type="url" id="prodImage" placeholder="Link Foto Produk (opsional)" class="w-full px-3 py-2 rounded-xl border text-sm">
+      <div class="flex gap-2">
+        <input type="text" id="prodBarcode" placeholder="Barcode (opsional)" class="flex-1 px-3 py-2 rounded-xl border text-sm">
+        <button type="button" onclick="openBarcodeScanner('product')" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs font-semibold whitespace-nowrap">📷 Scan</button>
+      </div>
       <div class="flex gap-2 pt-2">
         <button onclick="closeProductModal()" class="flex-1 py-2 rounded-xl border text-sm font-semibold">Batal</button>
         <button onclick="saveProduct()" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Simpan</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL SCAN BARCODE (KAMERA HP) -->
+  <div id="scannerModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm">Scan Barcode Produk</h3>
+        <button type="button" onclick="closeBarcodeScanner()" class="text-slate-500 text-xs font-semibold">Tutup</button>
+      </div>
+      <div id="barcodeReader" class="w-full overflow-hidden rounded-xl bg-slate-100"></div>
+      <p class="text-[11px] text-slate-500 text-center">Arahkan kamera belakang ke barcode produk</p>
     </div>
   </div>
 
@@ -479,6 +496,8 @@
     let cart = [];
     let paymentMethod = 'tunai';
     let lastReceipt = null;
+    let html5QrScanner = null;
+    let scanTargetMode = 'pos';
 
     const rp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
     const setLoading = (v) => document.getElementById('loadingOverlay').classList.toggle('hidden', !v);
@@ -733,7 +752,10 @@
     function renderPosProducts() {
       const q = (document.getElementById('searchProduct').value || '').toLowerCase();
       const grid = document.getElementById('posProductGrid');
-      const filtered = products.filter(p => p.name.toLowerCase().includes(q));
+      const filtered = products.filter(p =>
+        p.name.toLowerCase().includes(q) ||
+        String(p.barcode || '').toLowerCase().includes(q)
+      );
       if (!filtered.length) {
         grid.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400 py-8">Belum ada produk. Tambahkan di tab Produk.</div>`;
         return;
@@ -766,13 +788,14 @@
         const thumb = p.image_url
           ? `<img src="${p.image_url}" alt="${p.name}" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-slate-100">`
           : `<div class="w-12 h-12 rounded-xl bg-gradient-to-br ${vis.bg} flex items-center justify-center text-2xl shrink-0">${vis.emoji}</div>`;
+        const barcodeInfo = p.barcode ? ` • BC: ${p.barcode}` : '';
         return `
           <div class="bg-white p-3 rounded-2xl border border-slate-200 flex items-center justify-between gap-2">
             <div class="flex items-center gap-3 min-w-0">
               ${thumb}
               <div class="min-w-0">
                 <p class="font-bold text-sm text-slate-800 truncate">${p.name}</p>
-                <p class="text-[11px] text-slate-500">Modal: ${rp(p.cost_price)} • Jual: <strong class="text-emerald-600">${rp(p.sell_price)}</strong> • Stok: ${p.stock}</p>
+                <p class="text-[11px] text-slate-500">Modal: ${rp(p.cost_price)} • Jual: <strong class="text-emerald-600">${rp(p.sell_price)}</strong> • Stok: ${p.stock}${barcodeInfo}</p>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -797,9 +820,10 @@
         document.getElementById('prodSell').value = p.sell_price || 0;
         document.getElementById('prodStock').value = p.stock || 0;
         document.getElementById('prodImage').value = p.image_url || '';
+        document.getElementById('prodBarcode').value = p.barcode || '';
       } else {
         titleEl.textContent = 'Tambah Produk Baru';
-        ['prodId','prodName','prodCategory','prodCost','prodSell','prodStock','prodImage'].forEach(fid => document.getElementById(fid).value = '');
+        ['prodId','prodName','prodCategory','prodCost','prodSell','prodStock','prodImage','prodBarcode'].forEach(fid => document.getElementById(fid).value = '');
       }
       document.getElementById('productModal').classList.remove('hidden');
       document.getElementById('productModal').classList.add('flex');
@@ -815,22 +839,23 @@
       const sell_price = Number(document.getElementById('prodSell').value || 0);
       const stock = Number(document.getElementById('prodStock').value || 0);
       const image_url = document.getElementById('prodImage').value.trim() || null;
+      const barcode = document.getElementById('prodBarcode').value.trim() || null;
       if (!name || !sell_price) return alert('Nama dan harga jual wajib diisi.');
 
       setLoading(true);
       let error = null;
       if (id) {
-        const res = await db.from('products').update({ name, category, cost_price, sell_price, stock, image_url }).eq('id', id).eq('store_id', currentProfile.store_id);
+        const res = await db.from('products').update({ name, category, cost_price, sell_price, stock, image_url, barcode }).eq('id', id).eq('store_id', currentProfile.store_id);
         error = res.error;
       } else {
-        const res = await db.from('products').insert([{ store_id: currentProfile.store_id, name, category, cost_price, sell_price, stock, image_url }]);
+        const res = await db.from('products').insert([{ store_id: currentProfile.store_id, name, category, cost_price, sell_price, stock, image_url, barcode }]);
         error = res.error;
       }
       setLoading(false);
 
       if (error) return alert('Gagal menyimpan produk: ' + error.message);
       closeProductModal();
-      ['prodId','prodName','prodCategory','prodCost','prodSell','prodStock','prodImage'].forEach(fid => document.getElementById(fid).value = '');
+      ['prodId','prodName','prodCategory','prodCost','prodSell','prodStock','prodImage','prodBarcode'].forEach(fid => document.getElementById(fid).value = '');
       await loadProducts();
     }
 
@@ -843,6 +868,69 @@
       setLoading(false);
       if (error) return alert('Gagal menghapus produk: ' + error.message);
       await loadProducts();
+    }
+
+    // BARCODE SCANNER (KAMERA HP + USB/BLUETOOTH SCANNER)
+    function openBarcodeScanner(mode = 'pos') {
+      scanTargetMode = mode;
+      document.getElementById('scannerModal').classList.remove('hidden');
+
+      if (typeof Html5Qrcode === 'undefined') {
+        alert('Library scanner kamera belum termuat. Coba refresh halaman.');
+        closeBarcodeScanner();
+        return;
+      }
+
+      if (!html5QrScanner) {
+        html5QrScanner = new Html5Qrcode('barcodeReader');
+      }
+
+      html5QrScanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 240, height: 140 } },
+        (decodedText) => {
+          closeBarcodeScanner();
+          const code = decodedText.trim();
+          if (scanTargetMode === 'product') {
+            document.getElementById('prodBarcode').value = code;
+          } else {
+            addProductByBarcode(code);
+          }
+        },
+        () => {}
+      ).catch(err => {
+        alert('Kamera gagal dibuka: ' + err);
+        closeBarcodeScanner();
+      });
+    }
+
+    function closeBarcodeScanner() {
+      document.getElementById('scannerModal').classList.add('hidden');
+      if (html5QrScanner) {
+        html5QrScanner.stop().catch(() => {});
+      }
+    }
+
+    function handlePosBarcodeKey(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const code = e.target.value.trim();
+        if (!code) return;
+        if (addProductByBarcode(code)) {
+          e.target.value = '';
+          renderPosProducts();
+        }
+      }
+    }
+
+    function addProductByBarcode(code) {
+      const prod = products.find(p => String(p.barcode || '').trim() === String(code).trim());
+      if (!prod) {
+        alert('Produk dengan barcode "' + code + '" tidak ditemukan.');
+        return false;
+      }
+      addToCart(prod.id);
+      return true;
     }
 
     // CART & CHECKOUT
@@ -1005,34 +1093,35 @@
       setLoading(true);
       await db.from('transactions').update({ status: 'voided', void_reason: reason, voided_by: currentProfile.id }).eq('id', id);
       await db.from('audit_logs').insert([{ store_id: currentProfile.store_id, user_id: currentProfile.id, action: 'VOID_TRANSACTION', details: { invoice: inv, reason } }]);
-          // Kembalikan stok produk yang di-void (langsung baca dari database)
-    const { data: items, error: errItems } = await db
-      .from('transaction_items')
-      .select('product_id, qty')
-      .eq('transaction_id', id);
 
-    if (errItems) {
-      alert('Gagal membaca item transaksi: ' + errItems.message);
-    } else {
-      for (const item of (items || [])) {
-        const { data: prod } = await db
-          .from('products')
-          .select('stock')
-          .eq('id', item.product_id)
-          .single();
+      // Kembalikan stok produk yang di-void (langsung baca dari database)
+      const { data: items, error: errItems } = await db
+        .from('transaction_items')
+        .select('product_id, qty')
+        .eq('transaction_id', id);
 
-        if (prod) {
-          const newStock = Number(prod.stock || 0) + Number(item.qty || 0);
-          const { error: errUpd } = await db
+      if (errItems) {
+        alert('Gagal membaca item transaksi: ' + errItems.message);
+      } else {
+        for (const item of (items || [])) {
+          const { data: prod } = await db
             .from('products')
-            .update({ stock: newStock })
-            .eq('id', item.product_id);
-          if (errUpd) alert('Gagal kembalikan stok: ' + errUpd.message);
+            .select('stock')
+            .eq('id', item.product_id)
+            .single();
+
+          if (prod) {
+            const newStock = Number(prod.stock || 0) + Number(item.qty || 0);
+            const { error: errUpd } = await db
+              .from('products')
+              .update({ stock: newStock })
+              .eq('id', item.product_id);
+            if (errUpd) alert('Gagal kembalikan stok: ' + errUpd.message);
+          }
         }
       }
-    }
-    await loadProducts();
 
+      await loadProducts();
       await loadTransactions();
       await loadReportAndAudit();
       setLoading(false);
@@ -1136,7 +1225,8 @@
 
     initApp();
   </script>
-     <!-- Tombol Floating Install App -->
+
+  <!-- Tombol Floating Install App -->
   <div id="pwaInstallBanner" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-emerald-600 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between gap-3">
     <div class="flex items-center gap-3 min-w-0">
       <img src="/icon.jpeg" alt="POS" class="w-10 h-10 rounded-xl bg-white p-0.5 shrink-0 object-cover" />
@@ -1173,7 +1263,7 @@
     </div>
   </div>
 
-    <script>
+  <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -1196,12 +1286,10 @@
 
       if (isStandalone || isDismissed) return;
 
-      // Tampilkan banner di iPhone maupun Android
       if (isIos || isAndroid) {
         banner.classList.remove('hidden');
       }
 
-      // Tangkap prompt install otomatis (Android / Chrome / Edge)
       window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredPrompt = e;
@@ -1235,8 +1323,6 @@
       });
     })();
   </script>
-
- 
 
 </body>
 </html>
