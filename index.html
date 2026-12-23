@@ -40,10 +40,11 @@
         <p class="text-xs text-slate-500 mt-1">Sistem Kasir Anti-Curang untuk UMKM</p>
       </div>
 
-      <!-- SWITCH TAB LOGIN / DAFTAR -->
-      <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-5 text-xs font-semibold">
+      <!-- SWITCH TAB LOGIN / DAFTAR TOKO / DAFTAR KASIR -->
+      <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl mb-5 text-[11px] font-semibold">
         <button type="button" id="authTabLogin" onclick="switchAuthTab('login')" class="py-2 rounded-lg bg-white text-slate-900 shadow-sm transition">Masuk</button>
         <button type="button" id="authTabRegister" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-slate-500 transition">Daftar Toko</button>
+        <button type="button" id="authTabCashier" onclick="switchAuthTab('cashier')" class="py-2 rounded-lg text-slate-500 transition">Daftar Kasir</button>
       </div>
 
       <!-- FORM LOGIN -->
@@ -65,7 +66,7 @@
         </button>
       </form>
 
-      <!-- FORM REGISTER TOKO BARU -->
+      <!-- FORM REGISTER TOKO BARU (OWNER) -->
       <form id="registerForm" class="space-y-3 hidden">
         <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] rounded-xl p-2.5 font-medium">
           Gratis coba <strong>Trial 14 Hari</strong>. Langsung aktif tanpa menunggu admin!
@@ -95,6 +96,39 @@
         <button type="submit"
           class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm shadow-sm transition">
           Daftar & Aktifkan Trial 14 Hari
+        </button>
+      </form>
+
+      <!-- FORM REGISTER KASIR (JOIN CODE) -->
+      <form id="cashierForm" class="space-y-3 hidden">
+        <div class="bg-sky-50 border border-sky-200 text-sky-800 text-[11px] rounded-xl p-2.5 font-medium">
+          Minta <strong>Kode Gabung Toko</strong> dari Owner untuk masuk sebagai karyawan/kasir.
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Gabung Toko</label>
+          <input type="text" id="casJoinCode" required placeholder="Contoh: POS-A1B2C3"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap Karyawan</label>
+          <input type="text" id="casFullName" required placeholder="Nama Kasir"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Email Karyawan</label>
+          <input type="email" id="casEmail" required placeholder="kasir@email.com"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+          <input type="password" id="casPassword" required minlength="6" placeholder="Minimal 6 karakter"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <p id="casError" class="text-xs text-red-600 font-medium hidden"></p>
+        <p id="casSuccess" class="text-xs text-emerald-700 font-medium hidden"></p>
+        <button type="submit"
+          class="w-full py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl text-sm shadow-sm transition">
+          Gabung sebagai Kasir
         </button>
       </form>
 
@@ -203,9 +237,9 @@
         <div id="historyList" class="space-y-2.5"></div>
       </section>
 
-      <!-- TAB 4: LAPORAN & AUDIT (OWNER ONLY) -->
+      <!-- TAB 4: LAPORAN, KARYAWAN & AUDIT (OWNER ONLY) -->
       <section id="tab-report" class="hidden space-y-4">
-        <h2 class="font-bold text-base">Laporan & Audit Log</h2>
+        <h2 class="font-bold text-base">Laporan, Karyawan & Audit</h2>
         <div class="grid grid-cols-2 gap-3">
           <div class="bg-white p-4 rounded-2xl border border-slate-200">
             <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Omzet</p>
@@ -215,6 +249,26 @@
             <p class="text-[11px] font-semibold text-slate-500 uppercase">Laba Bersih</p>
             <p id="repProfit" class="text-lg font-bold text-emerald-600 mt-1">Rp0</p>
           </div>
+        </div>
+
+        <!-- KELOLA KARYAWAN & KODE GABUNG TOKO -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-slate-800">Kelola Karyawan / Kasir</h3>
+              <p class="text-[11px] text-slate-500">Bagikan kode ini agar kasir bisa daftar dengan email sendiri</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+            <div>
+              <p class="text-[10px] font-semibold text-slate-400 uppercase">Kode Gabung Toko</p>
+              <p id="storeJoinCode" class="font-mono font-bold text-sm text-emerald-700">-</p>
+            </div>
+            <button type="button" onclick="copyJoinCode()" class="px-3 py-1.5 bg-emerald-600 text-white text-xs font-semibold rounded-lg">
+              Salin Kode
+            </button>
+          </div>
+          <div id="staffList" class="space-y-2 text-xs text-slate-600"></div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
@@ -267,15 +321,16 @@
     </nav>
   </div>
 
-  <!-- MODAL TAMBAH PRODUK -->
+  <!-- MODAL TAMBAH / EDIT PRODUK -->
   <div id="productModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-3">
-      <h3 class="font-bold text-base">Tambah Produk Baru</h3>
+      <h3 id="productModalTitle" class="font-bold text-base">Tambah Produk Baru</h3>
+      <input type="hidden" id="prodId">
       <input type="text" id="prodName" placeholder="Nama Produk" class="w-full px-3 py-2 rounded-xl border text-sm">
       <input type="text" id="prodCategory" placeholder="Kategori (mis: Minuman, Makanan, Snack)" class="w-full px-3 py-2 rounded-xl border text-sm">
       <input type="number" id="prodCost" placeholder="Harga Modal (Rp)" class="w-full px-3 py-2 rounded-xl border text-sm">
       <input type="number" id="prodSell" placeholder="Harga Jual (Rp)" class="w-full px-3 py-2 rounded-xl border text-sm">
-      <input type="number" id="prodStock" placeholder="Stok Awal" class="w-full px-3 py-2 rounded-xl border text-sm">
+      <input type="number" id="prodStock" placeholder="Stok" class="w-full px-3 py-2 rounded-xl border text-sm">
       <input type="url" id="prodImage" placeholder="Link Foto Produk (opsional)" class="w-full px-3 py-2 rounded-xl border text-sm">
       <div class="flex gap-2 pt-2">
         <button onclick="closeProductModal()" class="flex-1 py-2 rounded-xl border text-sm font-semibold">Batal</button>
@@ -327,15 +382,15 @@
     const setLoading = (v) => document.getElementById('loadingOverlay').classList.toggle('hidden', !v);
 
     function switchAuthTab(mode) {
-      const isLogin = mode === 'login';
-      document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
-      document.getElementById('registerForm').classList.toggle('hidden', isLogin);
-      document.getElementById('authTabLogin').className = isLogin
-        ? 'py-2 rounded-lg bg-white text-slate-900 shadow-sm transition'
-        : 'py-2 rounded-lg text-slate-500 transition';
-      document.getElementById('authTabRegister').className = !isLogin
-        ? 'py-2 rounded-lg bg-white text-slate-900 shadow-sm transition'
-        : 'py-2 rounded-lg text-slate-500 transition';
+      document.getElementById('loginForm').classList.toggle('hidden', mode !== 'login');
+      document.getElementById('registerForm').classList.toggle('hidden', mode !== 'register');
+      document.getElementById('cashierForm').classList.toggle('hidden', mode !== 'cashier');
+
+      const activeCls = 'py-2 rounded-lg bg-white text-slate-900 shadow-sm transition';
+      const inactiveCls = 'py-2 rounded-lg text-slate-500 transition';
+      document.getElementById('authTabLogin').className = mode === 'login' ? activeCls : inactiveCls;
+      document.getElementById('authTabRegister').className = mode === 'register' ? activeCls : inactiveCls;
+      document.getElementById('authTabCashier').className = mode === 'cashier' ? activeCls : inactiveCls;
     }
 
     function getCategoryVisual(category = '', name = '') {
@@ -418,6 +473,46 @@
       await loadUserContext();
     });
 
+    document.getElementById('cashierForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const joinCode = document.getElementById('casJoinCode').value.trim().toUpperCase();
+      const fullName = document.getElementById('casFullName').value.trim();
+      const email = document.getElementById('casEmail').value.trim();
+      const password = document.getElementById('casPassword').value;
+      const errEl = document.getElementById('casError');
+      const okEl = document.getElementById('casSuccess');
+      errEl.classList.add('hidden');
+      okEl.classList.add('hidden');
+
+      setLoading(true);
+      const { data: signUpData, error: signUpErr } = await db.auth.signUp({ email, password });
+      if (signUpErr) {
+        setLoading(false);
+        errEl.textContent = signUpErr.message;
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!signUpData.session) {
+        setLoading(false);
+        okEl.textContent = 'Akun dibuat! Cek email untuk konfirmasi lalu silakan login.';
+        okEl.classList.remove('hidden');
+        return;
+      }
+
+      const { error: rpcErr } = await db.rpc('join_store_as_cashier', {
+        p_join_code: joinCode,
+        p_full_name: fullName
+      });
+      setLoading(false);
+      if (rpcErr) {
+        errEl.textContent = rpcErr.message;
+        errEl.classList.remove('hidden');
+        return;
+      }
+      currentUser = signUpData.user;
+      await loadUserContext();
+    });
+
     async function handleLogout() {
       await db.auth.signOut();
       location.reload();
@@ -450,6 +545,8 @@
 
       document.getElementById('storeNameDisplay').textContent = store?.name || 'POS Toko';
       document.getElementById('roleBadge').textContent = profile.role.toUpperCase();
+      document.getElementById('storeJoinCode').textContent = store?.join_code || '-';
+
       const isOwner = ['owner', 'superadmin'].includes(profile.role);
       document.querySelectorAll('.owner-only').forEach(el => el.classList.toggle('hidden', !isOwner));
       document.querySelectorAll('.superadmin-only').forEach(el => el.classList.toggle('hidden', !isSuperadmin));
@@ -476,7 +573,49 @@
       if (tab === 'admin') loadAllStores();
     }
 
-    // PRODUCTS
+    function copyJoinCode() {
+      const code = currentStore?.join_code || '';
+      if (!code) return alert('Kode gabung belum tersedia.');
+      navigator.clipboard.writeText(code).then(() => {
+        alert('Kode Gabung Toko disalin: ' + code);
+      });
+    }
+
+    async function loadStaffList() {
+      const { data: staff } = await db.from('profiles')
+        .select('id, full_name, role, created_at')
+        .eq('store_id', currentProfile.store_id)
+        .order('created_at', { ascending: true });
+
+      const el = document.getElementById('staffList');
+      if (!staff?.length) {
+        el.innerHTML = '<p class="text-slate-400">Belum ada karyawan terdaftar.</p>';
+        return;
+      }
+      el.innerHTML = staff.map(s => {
+        const isSelf = s.id === currentProfile.id;
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-slate-800">${s.full_name || 'Tanpa Nama'} <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">${s.role}</span></p>
+              <p class="text-[10px] text-slate-400">Bergabung: ${new Date(s.created_at).toLocaleDateString('id-ID')}</p>
+            </div>
+            ${(!isSelf && s.role === 'cashier') ? `<button onclick="removeStaff('${s.id}', '${s.full_name || 'kasir'}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[10px] font-bold">Hapus Akses</button>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function removeStaff(profileId, name) {
+      if (!confirm(`Hapus akses kasir "${name}" dari toko ini?`)) return;
+      setLoading(true);
+      const { error } = await db.from('profiles').delete().eq('id', profileId).eq('store_id', currentProfile.store_id);
+      setLoading(false);
+      if (error) return alert('Gagal menghapus akses: ' + error.message);
+      await loadStaffList();
+    }
+
+    // PRODUCTS (TAMBAH, EDIT, HAPUS)
     async function loadProducts() {
       const { data } = await db.from('products').select('*').eq('store_id', currentProfile.store_id).eq('is_active', true).order('name');
       products = data || [];
@@ -521,21 +660,48 @@
           ? `<img src="${p.image_url}" alt="${p.name}" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-slate-100">`
           : `<div class="w-12 h-12 rounded-xl bg-gradient-to-br ${vis.bg} flex items-center justify-center text-2xl shrink-0">${vis.emoji}</div>`;
         return `
-          <div class="bg-white p-3 rounded-2xl border border-slate-200 flex items-center gap-3">
-            ${thumb}
-            <div class="min-w-0">
-              <p class="font-bold text-sm text-slate-800 truncate">${p.name}</p>
-              <p class="text-xs text-slate-500">Modal: ${rp(p.cost_price)} • Jual: <strong class="text-emerald-600">${rp(p.sell_price)}</strong> • Stok: ${p.stock}</p>
+          <div class="bg-white p-3 rounded-2xl border border-slate-200 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              ${thumb}
+              <div class="min-w-0">
+                <p class="font-bold text-sm text-slate-800 truncate">${p.name}</p>
+                <p class="text-[11px] text-slate-500">Modal: ${rp(p.cost_price)} • Jual: <strong class="text-emerald-600">${rp(p.sell_price)}</strong> • Stok: ${p.stock}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openProductModal('${p.id}')" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs" title="Edit">✏️</button>
+              <button onclick="deleteProduct('${p.id}')" class="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-xs" title="Hapus">🗑️</button>
             </div>
           </div>
         `;
       }).join('');
     }
 
-    function openProductModal() { document.getElementById('productModal').classList.remove('hidden'); document.getElementById('productModal').classList.add('flex'); }
+    function openProductModal(id = '') {
+      const titleEl = document.getElementById('productModalTitle');
+      if (id) {
+        const p = products.find(x => x.id === id);
+        if (!p) return;
+        titleEl.textContent = 'Edit Produk';
+        document.getElementById('prodId').value = p.id;
+        document.getElementById('prodName').value = p.name || '';
+        document.getElementById('prodCategory').value = p.category || '';
+        document.getElementById('prodCost').value = p.cost_price || 0;
+        document.getElementById('prodSell').value = p.sell_price || 0;
+        document.getElementById('prodStock').value = p.stock || 0;
+        document.getElementById('prodImage').value = p.image_url || '';
+      } else {
+        titleEl.textContent = 'Tambah Produk Baru';
+        ['prodId','prodName','prodCategory','prodCost','prodSell','prodStock','prodImage'].forEach(fid => document.getElementById(fid).value = '');
+      }
+      document.getElementById('productModal').classList.remove('hidden');
+      document.getElementById('productModal').classList.add('flex');
+    }
+
     function closeProductModal() { document.getElementById('productModal').classList.add('hidden'); }
 
     async function saveProduct() {
+      const id = document.getElementById('prodId').value.trim();
       const name = document.getElementById('prodName').value.trim();
       const category = document.getElementById('prodCategory').value.trim() || 'Umum';
       const cost_price = Number(document.getElementById('prodCost').value || 0);
@@ -543,12 +709,32 @@
       const stock = Number(document.getElementById('prodStock').value || 0);
       const image_url = document.getElementById('prodImage').value.trim() || null;
       if (!name || !sell_price) return alert('Nama dan harga jual wajib diisi.');
+
       setLoading(true);
-      const { error } = await db.from('products').insert([{ store_id: currentProfile.store_id, name, category, cost_price, sell_price, stock, image_url }]);
+      let error = null;
+      if (id) {
+        const res = await db.from('products').update({ name, category, cost_price, sell_price, stock, image_url }).eq('id', id).eq('store_id', currentProfile.store_id);
+        error = res.error;
+      } else {
+        const res = await db.from('products').insert([{ store_id: currentProfile.store_id, name, category, cost_price, sell_price, stock, image_url }]);
+        error = res.error;
+      }
       setLoading(false);
-      if (error) return alert('Gagal menambah produk: ' + error.message);
+
+      if (error) return alert('Gagal menyimpan produk: ' + error.message);
       closeProductModal();
-      ['prodName','prodCategory','prodCost','prodSell','prodStock','prodImage'].forEach(id => document.getElementById(id).value = '');
+      ['prodId','prodName','prodCategory','prodCost','prodSell','prodStock','prodImage'].forEach(fid => document.getElementById(fid).value = '');
+      await loadProducts();
+    }
+
+    async function deleteProduct(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      if (!confirm(`Hapus produk "${p.name}" dari daftar kasir?`)) return;
+      setLoading(true);
+      const { error } = await db.from('products').update({ is_active: false }).eq('id', id).eq('store_id', currentProfile.store_id);
+      setLoading(false);
+      if (error) return alert('Gagal menghapus produk: ' + error.message);
       await loadProducts();
     }
 
@@ -736,13 +922,15 @@
       alert('Laporan tutup shift berhasil dikirim ke Owner!');
     }
 
-    // REPORT & AUDIT
+    // REPORT, STAFF & AUDIT
     async function loadReportAndAudit() {
       const { data: trxs } = await db.from('transactions').select('total_amount,total_cost,status').eq('store_id', currentProfile.store_id).eq('status', 'completed');
       const omzet = (trxs || []).reduce((s, t) => s + Number(t.total_amount), 0);
       const cost = (trxs || []).reduce((s, t) => s + Number(t.total_cost), 0);
       document.getElementById('repOmzet').textContent = rp(omzet);
       document.getElementById('repProfit').textContent = rp(omzet - cost);
+
+      await loadStaffList();
 
       const { data: shifts } = await db.from('shift_closings').select('*').eq('store_id', currentProfile.store_id).order('closed_at', { ascending: false }).limit(10);
       document.getElementById('shiftList').innerHTML = (shifts || []).map(s => `
@@ -778,6 +966,7 @@
               <div>
                 <p class="font-bold text-sm text-slate-900">${s.name}</p>
                 <p class="text-[11px] text-slate-500">Paket: <strong class="uppercase">${s.plan || 'trial'}</strong> • Habis: <strong>${expDate}</strong></p>
+                <p class="text-[10px] text-slate-400 font-mono">Kode: ${s.join_code || '-'}</p>
               </div>
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
                 ${isActive ? 'active' : 'suspended'}
