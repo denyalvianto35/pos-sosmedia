@@ -1537,6 +1537,98 @@ if (typeof fillQrisSettingsForm === 'function') fillQrisSettingsForm();
         banner.classList.add('hidden');
       });
     })();
+    let pendingQrisDataUrl = '';
+    let qrisConfirmedForCheckout = false;
+
+    function fillQrisSettingsForm() {
+      if (!currentStore) return;
+      const nameEl = document.getElementById('qrisMerchantInput');
+      const urlEl = document.getElementById('qrisUrlInput');
+      if (nameEl) nameEl.value = currentStore.qris_merchant_name || '';
+      if (urlEl) urlEl.value = currentStore.qris_image_url || '';
+    }
+
+    function handleQrisFileSelect(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 600 * 1024) {
+        alert('Ukuran gambar maksimal ~600KB agar ringan. Lebih baik upload ke Storage lalu pakai URL.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingQrisDataUrl = reader.result;
+        const urlEl = document.getElementById('qrisUrlInput');
+        if (urlEl) urlEl.value = '';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveStoreQris() {
+      const merchantName = (document.getElementById('qrisMerchantInput')?.value || '').trim();
+      const typedUrl = (document.getElementById('qrisUrlInput')?.value || '').trim();
+      const finalImage = typedUrl || pendingQrisDataUrl || null;
+
+      if (!finalImage) {
+        alert('Isi URL gambar QRIS atau pilih file gambar dulu.');
+        return;
+      }
+
+      const { error } = await db
+        .from('stores')
+        .update({
+          qris_merchant_name: merchantName || currentStore?.name || 'Merchant',
+          qris_image_url: finalImage
+        })
+        .eq('id', currentProfile.store_id);
+
+      if (error) {
+        alert('Gagal menyimpan QRIS: ' + error.message);
+        return;
+      }
+
+      currentStore = {
+        ...currentStore,
+        qris_merchant_name: merchantName || currentStore?.name || 'Merchant',
+        qris_image_url: finalImage
+      };
+      pendingQrisDataUrl = '';
+      alert('QRIS statis toko berhasil disimpan.');
+    }
+
+    function openQrisModal(totalAmount) {
+      const img = document.getElementById('qrisModalImg');
+      const empty = document.getElementById('qrisModalEmpty');
+      const merchant = document.getElementById('qrisModalMerchant');
+      const amount = document.getElementById('qrisModalAmount');
+
+      if (merchant) merchant.textContent = currentStore?.qris_merchant_name || currentStore?.name || 'QRIS Toko';
+      if (amount) amount.textContent = rp(totalAmount);
+
+      if (currentStore?.qris_image_url) {
+        img.src = currentStore.qris_image_url;
+        img.classList.remove('hidden');
+        empty.classList.add('hidden');
+      } else {
+        img.classList.add('hidden');
+        empty.classList.remove('hidden');
+      }
+
+      document.getElementById('qrisModal').classList.remove('hidden');
+    }
+
+    function closeQrisModal() {
+      document.getElementById('qrisModal').classList.add('hidden');
+    }
+
+    async function confirmQrisPaid() {
+      closeQrisModal();
+      qrisConfirmedForCheckout = true;
+      if (typeof processCheckout === 'function') {
+        await processCheckout();
+      }
+      qrisConfirmedForCheckout = false;
+    }
   </script>
 
 </body>
