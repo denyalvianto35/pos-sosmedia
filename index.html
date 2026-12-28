@@ -986,6 +986,7 @@ if (typeof fillQrisSettingsForm === 'function') fillQrisSettingsForm();
       const stock = Number(document.getElementById('prodStock').value || 0);
       if (!name || !sell_price) return alert('Nama dan harga jual wajib diisi.');
       setLoading(true);
+      const barcode = (document.getElementById('prodBarcode')?.value || '').trim() || null;
       const image_url = await uploadProductImageIfNeeded();
       if (pendingProductImageFile && !image_url) {
         setLoading(false);
