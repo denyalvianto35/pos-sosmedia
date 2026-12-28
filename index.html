@@ -1124,7 +1124,26 @@ if (typeof fillQrisSettingsForm === 'function') fillQrisSettingsForm();
       const diff = rec - getCartTotal();
       document.getElementById('changeDisplay').textContent = rp(diff > 0 ? diff : 0);
     }
+function changeCartQty(index, delta) {
+  const item = cart?.[index];
+  if (!item) return;
 
+  const nextQty = (Number(item.qty) || 1) + Number(delta);
+  if (nextQty <= 0) {
+    cart.splice(index, 1);
+    renderCart();
+    return;
+  }
+
+  const maxStock = Number(item.stock ?? item.max_stock ?? Infinity);
+  if (Number.isFinite(maxStock) && nextQty > maxStock) {
+    alert(`Stok ${item.name || 'produk'} maksimal ${maxStock}.`);
+    return;
+  }
+
+  item.qty = nextQty;
+  renderCart();
+}
     function renderCart() {
       const bar = document.getElementById('cartBar');
       if (!cart.length) { bar.classList.add('hidden'); return; }
@@ -1132,13 +1151,16 @@ if (typeof fillQrisSettingsForm === 'function') fillQrisSettingsForm();
       document.getElementById('cartCount').textContent = cart.reduce((s, c) => s + c.qty, 0);
       document.getElementById('cartTotal').textContent = rp(getCartTotal());
       document.getElementById('cartItems').innerHTML = cart.map((c, i) => `
-        <div class="flex items-center justify-between">
-          <div><p class="font-semibold text-xs">${c.name}</p><p class="text-[11px] text-slate-500">${c.qty} x ${rp(c.sell_price)}</p></div>
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-xs">${rp(c.qty * c.sell_price)}</span>
-            <button onclick="cart.splice(${i},1);renderCart()" class="text-red-500 text-xs font-bold">✕</button>
+     <div class="flex items-center justify-between gap-2">
+            <div><p class="font-semibold text-xs">${c.name}</p><p class="text-[11px] text-slate-500">${c.qty} x ${rp(c.sell_price)}</p></div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="changeCartQty(${i},-1)" class="w-6 h-6 rounded border border-slate-300 text-xs font-bold leading-none">-</button>
+              <span class="min-w-[18px] text-center text-xs font-semibold">${c.qty}</span>
+              <button onclick="changeCartQty(${i},1)" class="w-6 h-6 rounded bg-emerald-600 text-white text-xs font-bold leading-none">+</button>
+              <span class="font-bold text-xs ml-1">${rp(c.qty * c.sell_price)}</span>
+              <button onclick="cart.splice(${i},1);renderCart()" class="text-red-600 text-xs font-bold ml-1">X</button>
+            </div>
           </div>
-        </div>
       `).join('');
       updateChange();
     }
