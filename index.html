@@ -561,7 +561,25 @@
       <input type="number" id="prodCost" placeholder="Harga Modal (Rp)" class="w-full px-3 py-2 rounded-xl border text-sm">
       <input type="number" id="prodSell" placeholder="Harga Jual (Rp)" class="w-full px-3 py-2 rounded-xl border text-sm">
       <input type="number" id="prodStock" placeholder="Stok" class="w-full px-3 py-2 rounded-xl border text-sm">
-      <input type="url" id="prodImage" placeholder="Link Foto Produk (opsional)" class="w-full px-3 py-2 rounded-xl border text-sm">
+      <input type="url" id="prodImage"oninput="syncProductImagePreview(this.value)" placeholder="Link Foto Produk (opsional)" class="w-full px-3 py-2 rounded-xl border text-sm">
+      <div class="space-y-1.5 pt-1">
+  <label for="prodImageFile" class="block text-[11px] font-semibold text-slate-600">
+    Upload Foto Produk (maks. 1MB)
+  </label>
+  <input
+    type="file"
+    id="prodImageFile"
+    accept="image/*"
+    onchange="handleProductImageFile(event)"
+    class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100"
+  />
+  <img
+    id="prodImagePreview"
+    src=""
+    alt="Preview Produk"
+    class="hidden w-16 h-16 rounded-xl object-cover border border-slate-200"
+  />
+</div>
       <div class="flex gap-2">
         <input type="text" id="prodBarcode" placeholder="Barcode (opsional)" class="flex-1 px-3 py-2 rounded-xl border text-sm">
         <button type="button" onclick="openBarcodeScanner('product')" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs font-semibold whitespace-nowrap">📷 Scan</button>
@@ -966,11 +984,13 @@ if (typeof fillQrisSettingsForm === 'function') fillQrisSettingsForm();
       const cost_price = Number(document.getElementById('prodCost').value || 0);
       const sell_price = Number(document.getElementById('prodSell').value || 0);
       const stock = Number(document.getElementById('prodStock').value || 0);
-      const image_url = document.getElementById('prodImage').value.trim() || null;
-      const barcode = document.getElementById('prodBarcode').value.trim() || null;
       if (!name || !sell_price) return alert('Nama dan harga jual wajib diisi.');
-
       setLoading(true);
+      const image_url = await uploadProductImageIfNeeded();
+      if (pendingProductImageFile && !image_url) {
+        setLoading(false);
+        return;
+      }
       let error = null;
       if (id) {
         const res = await db.from('products').update({ name, category, cost_price, sell_price, stock, image_url, barcode }).eq('id', id).eq('store_id', currentProfile.store_id);
@@ -1628,6 +1648,97 @@ if (typeof fillQrisSettingsForm === 'function') fillQrisSettingsForm();
         await processCheckout();
       }
       qrisConfirmedForCheckout = false;
+    }
+    let pendingProductImageFile = null;
+
+    function syncProductImagePreview(url = '') {
+      const img = document.getElementById('prodImagePreview');
+      if (!img) return;
+
+      const cleanUrl = (url || '').trim();
+      if (cleanUrl) {
+        img.src = cleanUrl;
+        img.classList.remove('hidden');
+      } else {
+        img.removeAttribute('src');
+        img.classList.add('hidden');
+      }
+    }
+
+    function resetProductImageInput() {
+      pendingProductImageFile = null;
+      const fileInput = document.getElementById('prodImageFile');
+      if (fileInput) fileInput.value = '';
+      syncProductImagePreview('');
+    }
+
+    function handleProductImageFile(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        alert('Pilih file gambar (JPG, PNG, WEBP).');
+        e.target.value = '';
+        return;
+      }
+
+      if (file.size > 1024 * 1024) {
+        alert('Ukuran foto produk maksimal 1MB.');
+        e.target.value = '';
+        return;
+      }
+
+      pendingProductImageFile = file;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        syncProductImagePreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function uploadProductImageIfNeeded() {
+      const urlInput = document.getElementById('prodImage');
+      const manualUrl = (urlInput?.value || '').trim();
+
+      if (!pendingProductImageFile) {
+        return manualUrl || null;
+      }
+
+      if (!db?.storage) {
+        alert('Supabase Storage belum siap di halaman ini.');
+        return null;
+      }
+
+      const rawExt = pendingProductImageFile.name.split('.').pop() || 'jpg';
+      const ext = rawExt.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const storeFolder = currentProfile?.store_id || currentStore?.id || 'general';
+      const filePath = `${storeFolder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+      const { error: uploadError } = await db.storage
+        .from('product-images')
+        .upload(filePath, pendingProductImageFile, {
+          cacheControl: '3600',
+          upsert: false
+        });
+
+      if (uploadError) {
+        alert('Gagal upload foto produk: ' + uploadError.message);
+        return null;
+      }
+
+      const { data } = db.storage.from('product-images').getPublicUrl(filePath);
+      const publicUrl = data?.publicUrl || manualUrl || null;
+
+      if (urlInput && publicUrl) {
+        urlInput.value = publicUrl;
+      }
+
+      pendingProductImageFile = null;
+      const fileInput = document.getElementById('prodImageFile');
+      if (fileInput) fileInput.value = '';
+
+      return publicUrl;
     }
   </script>
 
