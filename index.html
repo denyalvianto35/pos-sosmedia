@@ -1376,16 +1376,14 @@ function changeCartQty(index, delta) {
         .from('shifts')
         .select('*')
         .eq('store_id', currentProfile.store_id)
-        .eq('cashier_id', currentProfile.id)
         .eq('status', 'open')
         .order('opened_at', { ascending: false })
         .limit(1)
         .maybeSingle();
 
       activeShift = data || null;
-     if (!activeShift && currentProfile.role === 'cashier') {
-    openOpenShiftModal();
-  }
+      if (!activeShift) openOpenShiftModal();
+    }
 
     function openOpenShiftModal() {
       const modal = document.getElementById('openShiftModal');
