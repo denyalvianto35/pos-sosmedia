@@ -316,6 +316,9 @@
           </a>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btnOpenShift" onclick="openOpenShiftModal()" class="hidden text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">
+  Buka Shift
+</button>
           <button onclick="openShiftModal()" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100">
             Tutup Shift
           </button>
@@ -1387,8 +1390,21 @@ function changeCartQty(index, delta) {
         .maybeSingle();
 
       activeShift = data || null;
+   syncShiftHeaderButtons();
 }
+function syncShiftHeaderButtons() {
+  const openBtn = document.getElementById('btnOpenShift');
+  const closeBtn = document.querySelector('header button[onclick*="openShiftModal"]');
+  const isCashier = currentProfile?.role === 'cashier';
+  const hasShift = Boolean(activeShift);
 
+  if (openBtn) {
+    openBtn.classList.toggle('hidden', !isCashier || hasShift);
+  }
+  if (closeBtn) {
+    closeBtn.classList.toggle('hidden', !isCashier || !hasShift);
+  }
+}
 let ownerShiftRoleFilter = 'all';
 
 function setShiftHistoryRole(role) {
@@ -1536,6 +1552,7 @@ async function loadOwnerShiftHistory(storeId, roleFilter = 'all') {
       activeShift = null;
       setLoading(false);
       closeShiftModal();
+      syncShiftHeaderButtons();
       document.getElementById('actualCashInput').value = '';
       document.getElementById('shiftNotes').value = '';
       alert('Laporan tutup shift berhasil dikirim ke Owner!');
