@@ -483,6 +483,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
           <h3 class="font-bold text-sm text-slate-800">Riwayat Tutup Shift (Blind Close)</h3>
           <div id="shiftList" class="space-y-2 text-xs text-slate-600"></div>
+          <div id="shiftDetailBox" class="hidden p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs space-y-2"></div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
@@ -602,7 +603,15 @@
       <p class="text-[11px] text-slate-500 text-center">Arahkan kamera belakang ke barcode produk</p>
     </div>
   </div>
-
+<!-- MODAL BUKA SHIFT (INPUT MODAL AWAL) -->
+  <div id="openShiftModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-3">
+      <h3 class="font-bold text-base">Buka Shift — Input Modal</h3>
+      <p class="text-xs text-slate-500">Masukkan modal awal / uang kembalian di laci sebelum mulai transaksi.</p>
+      <input type="number" id="openingCashInput" placeholder="Modal awal (Rp)" class="w-full px-3 py-2 rounded-xl border text-sm">
+      <button type="button" onclick="submitOpenShift()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Mulai Shift</button>
+    </div>
+  </div>
   <!-- MODAL TUTUP SHIFT (BLIND CLOSE) -->
   <div id="shiftModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-3">
@@ -641,6 +650,8 @@
     let cart = [];
     let paymentMethod = 'tunai';
     let lastReceipt = null;
+    let activeShift = null;
+    let closedShiftsCache = [];
     let html5QrScanner = null;
     let scanTargetMode = 'pos';
 
@@ -827,6 +838,7 @@ if (typeof fillQrisSettingsForm === 'function') fillQrisSettingsForm();
       document.getElementById('mainApp').classList.add('flex');
 
       await loadProducts();
+      await loadActiveShift();
       await loadTransactions();
       if (isOwner) await loadReportAndAudit();
       if (isSuperadmin) await loadAllStores();
@@ -1182,6 +1194,7 @@ function changeCartQty(index, delta) {
       }
       const { data: trx, error } = await db.from('transactions').insert([{
         store_id: currentProfile.store_id,
+        shift_id: activeShift?.id || null,
         invoice_no: invoice,
         cashier_id: currentProfile.id,
         payment_method: paymentMethod,
@@ -1358,19 +1371,167 @@ function changeCartQty(index, delta) {
     function openShiftModal() { document.getElementById('shiftModal').classList.remove('hidden'); document.getElementById('shiftModal').classList.add('flex'); }
     function closeShiftModal() { document.getElementById('shiftModal').classList.add('hidden'); }
 
+ async function loadActiveShift() {
+      const { data } = await db
+        .from('shifts')
+        .select('*')
+        .eq('store_id', currentProfile.store_id)
+        .eq('status', 'open')
+        .order('opened_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      activeShift = data || null;
+      if (!activeShift) openOpenShiftModal();
+    }
+
+    function openOpenShiftModal() {
+      const modal = document.getElementById('openShiftModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    async function submitOpenShift() {
+      const openingCash = Number(document.getElementById('openingCashInput')?.value || 0);
+      if (openingCash < 0) return alert('Modal tidak boleh minus.');
+
+      setLoading(true);
+      const { data, error } = await db
+        .from('shifts')
+        .insert([{
+          store_id: currentProfile.store_id,
+          cashier_id: currentProfile.id,
+          opening_cash: openingCash,
+          status: 'open'
+        }])
+        .select()
+        .single();
+      setLoading(false);
+
+      if (error) return alert('Gagal buka shift: ' + error.message);
+      activeShift = data;
+      document.getElementById('openingCashInput').value = '';
+      document.getElementById('openShiftModal')?.classList.add('hidden');
+      document.getElementById('openShiftModal')?.classList.remove('flex');
+    }
+
     async function submitShiftClose() {
+      if (!activeShift?.id) return alert('Tidak ada shift aktif.');
+
       const actualCash = Number(document.getElementById('actualCashInput').value || 0);
       const notes = document.getElementById('shiftNotes').value.trim();
       setLoading(true);
-      const { data: trxs } = await db.from('transactions').select('total_amount').eq('store_id', currentProfile.store_id).eq('payment_method', 'tunai').eq('status', 'completed');
-      const expectedCash = (trxs || []).reduce((s, t) => s + Number(t.total_amount), 0);
-      await db.from('shift_closings').insert([{ store_id: currentProfile.store_id, cashier_id: currentProfile.id, expected_cash: expectedCash, actual_cash: actualCash, notes }]);
-      await db.from('audit_logs').insert([{ store_id: currentProfile.store_id, user_id: currentProfile.id, action: 'CLOSE_SHIFT', details: { actual_cash: actualCash, notes } }]);
+
+      const { data: trxs } = await db
+        .from('transactions')
+        .select('invoice_no,payment_method,total_amount,status,created_at')
+        .eq('store_id', currentProfile.store_id)
+        .eq('shift_id', activeShift.id);
+
+      const rows = trxs || [];
+      const validRows = rows.filter(t => t.status !== 'voided');
+      const voidRows = rows.filter(t => t.status === 'voided');
+
+      const grossSales = validRows.reduce((s, t) => s + Number(t.total_amount || 0), 0);
+      const cashSales = validRows.filter(t => t.payment_method === 'tunai').reduce((s, t) => s + Number(t.total_amount || 0), 0);
+      const qrisSales = validRows.filter(t => t.payment_method === 'qris').reduce((s, t) => s + Number(t.total_amount || 0), 0);
+      const transferSales = validRows.filter(t => t.payment_method === 'transfer').reduce((s, t) => s + Number(t.total_amount || 0), 0);
+      const voidTotal = voidRows.reduce((s, t) => s + Number(t.total_amount || 0), 0);
+
+      const openingCash = Number(activeShift.opening_cash || 0);
+      const expectedCash = openingCash + cashSales;
+      const variance = actualCash - expectedCash;
+
+      const { error: updErr } = await db.from('shifts').update({
+        status: 'closed',
+        closed_at: new Date().toISOString(),
+        opening_cash: openingCash,
+        gross_sales: grossSales,
+        cash_sales: cashSales,
+        qris_sales: qrisSales,
+        transfer_sales: transferSales,
+        void_total: voidTotal,
+        expected_cash: expectedCash,
+        actual_cash: actualCash,
+        variance,
+        notes
+      }).eq('id', activeShift.id);
+
+      if (updErr) {
+        setLoading(false);
+        return alert('Gagal tutup shift: ' + updErr.message);
+      }
+
+      await db.from('shift_closings').insert([{
+        store_id: currentProfile.store_id,
+        cashier_id: currentProfile.id,
+        expected_cash: expectedCash,
+        actual_cash: actualCash,
+        notes
+      }]);
+
+      await db.from('audit_logs').insert([{
+        store_id: currentProfile.store_id,
+        user_id: currentProfile.id,
+        action: 'CLOSE_SHIFT',
+        details: {
+          shift_id: activeShift.id,
+          opening_cash: openingCash,
+          gross_sales: grossSales,
+          expected_cash: expectedCash,
+          actual_cash: actualCash,
+          variance,
+          notes
+        }
+      }]);
+
+      activeShift = null;
       setLoading(false);
       closeShiftModal();
       document.getElementById('actualCashInput').value = '';
       document.getElementById('shiftNotes').value = '';
       alert('Laporan tutup shift berhasil dikirim ke Owner!');
+      openOpenShiftModal();
+    }
+
+    async function openShiftDetail(shiftId) {
+      const box = document.getElementById('shiftDetailBox');
+      const shift = closedShiftsCache.find(s => s.id === shiftId);
+      if (!box || !shift) return;
+
+      const { data: trxs } = await db
+        .from('transactions')
+        .select('invoice_no,payment_method,total_amount,status,created_at')
+        .eq('store_id', currentProfile.store_id)
+        .eq('shift_id', shiftId)
+        .order('created_at', { ascending: false });
+
+      const rows = trxs || [];
+      box.innerHTML = `
+        <div class="flex items-center justify-between">
+          <p class="font-bold text-emerald-900">Detail Shift (${new Date(shift.opened_at).toLocaleString('id-ID')})</p>
+          <button type="button" onclick="document.getElementById('shiftDetailBox').classList.add('hidden')" class="text-slate-500 font-bold">✕</button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+          <div>Modal Awal: <b>${rp(shift.opening_cash)}</b></div>
+          <div>Uang Kotor: <b>${rp(shift.gross_sales)}</b></div>
+          <div>Tunai: <b>${rp(shift.cash_sales)}</b></div>
+          <div>QRIS / Trf: <b>${rp((shift.qris_sales || 0) + (shift.transfer_sales || 0))}</b></div>
+          <div>Void: <b class="text-red-600">${rp(shift.void_total)}</b></div>
+          <div>Selisih: <b class="${Number(shift.variance) < 0 ? 'text-red-600' : 'text-emerald-700'}">${rp(shift.variance)}</b></div>
+        </div>
+        <div class="border-t border-emerald-200 pt-2 space-y-1 max-h-44 overflow-y-auto">
+          ${rows.length ? rows.map(t => `
+            <div class="flex justify-between text-[11px] ${t.status === 'voided' ? 'line-through text-slate-400' : ''}">
+              <span>${t.invoice_no} (${String(t.payment_method || '').toUpperCase()})</span>
+              <b>${rp(t.total_amount)}</b>
+            </div>
+          `).join('') : '<p class="text-slate-400">Tidak ada transaksi di shift ini.</p>'}
+        </div>
+      `;
+      box.classList.remove('hidden');
     }
 
         let reportFilter = 'all';
@@ -1414,13 +1575,28 @@ function changeCartQty(index, delta) {
 
       await loadStaffList();
 
-      const { data: shifts } = await db.from('shift_closings').select('*').eq('store_id', currentProfile.store_id).order('closed_at', { ascending: false }).limit(10);
-      document.getElementById('shiftList').innerHTML = (shifts || []).map(s => `
-        <div class="p-2 rounded-xl bg-slate-50 border border-slate-100">
-          <p class="font-semibold">Fisik: ${rp(s.actual_cash)} | Sistem: ${rp(s.expected_cash)}</p>
-          <p class="${s.difference < 0 ? 'text-red-600 font-bold' : 'text-emerald-600 font-bold'}">Selisih: ${rp(s.difference)}</p>
-        </div>
-      `).join('') || '<p class="text-slate-400">Belum ada tutup shift.</p>';
+      const { data: shifts } = await db
+        .from('shifts')
+        .select('*')
+        .eq('store_id', currentProfile.store_id)
+        .eq('status', 'closed')
+        .order('closed_at', { ascending: false })
+        .limit(10);
+
+      closedShiftsCache = shifts || [];
+      document.getElementById('shiftList').innerHTML = closedShiftsCache.map(s => {
+        const diff = Number(s.variance ?? (Number(s.actual_cash || 0) - Number(s.expected_cash || 0)));
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-semibold">Modal: ${rp(s.opening_cash)} • Kotor: ${rp(s.gross_sales)}</p>
+              <button type="button" onclick="openShiftDetail('${s.id}')" class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">Detail</button>
+            </div>
+            <p class="text-[11px]">Fisik: ${rp(s.actual_cash)} | Kas Sistem: ${rp(s.expected_cash)}</p>
+            <p class="${diff < 0 ? 'text-red-600 font-bold' : 'text-emerald-600 font-bold'}">Selisih: ${rp(diff)}</p>
+          </div>
+        `;
+      }).join('') || '<p class="text-slate-400">Belum ada tutup shift.</p>';
 
       const { data: logs } = await db.from('audit_logs').select('*').eq('store_id', currentProfile.store_id).order('created_at', { ascending: false }).limit(15);
       document.getElementById('auditList').innerHTML = (logs || []).map(l => `
