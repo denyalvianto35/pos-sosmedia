@@ -1387,9 +1387,6 @@ function changeCartQty(index, delta) {
         .maybeSingle();
 
       activeShift = data || null;
-    if (!activeShift && currentProfile.role === 'cashier') {
-    openOpenShiftModal();
-  }
 }
 
 let ownerShiftRoleFilter = 'all';
@@ -1542,7 +1539,6 @@ async function loadOwnerShiftHistory(storeId, roleFilter = 'all') {
       document.getElementById('actualCashInput').value = '';
       document.getElementById('shiftNotes').value = '';
       alert('Laporan tutup shift berhasil dikirim ke Owner!');
-      openOpenShiftModal();
     }
 
     async function openShiftDetail(shiftId) {
