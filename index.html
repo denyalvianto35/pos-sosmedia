@@ -1392,7 +1392,24 @@ function changeCartQty(index, delta) {
   }
 }
 
+let ownerShiftRoleFilter = 'all';
 
+function setShiftHistoryRole(role) {
+  ownerShiftRoleFilter = role;
+  const allBtn = document.getElementById('sh-role-all');
+  const cashierBtn = document.getElementById('sh-role-cashier');
+  if (allBtn && cashierBtn) {
+    allBtn.className = role === 'all'
+      ? 'px-2.5 py-1 rounded-lg text-xs bg-slate-900 text-white'
+      : 'px-2.5 py-1 rounded-lg text-xs bg-slate-100 text-slate-700';
+    cashierBtn.className = role === 'cashier'
+      ? 'px-2.5 py-1 rounded-lg text-xs bg-slate-900 text-white'
+      : 'px-2.5 py-1 rounded-lg text-xs bg-slate-100 text-slate-700';
+  }
+  if (typeof loadReportAndAudit === 'function') {
+    loadReportAndAudit();
+  }
+}
     const escHtml = (v) => String(v ?? '')
   .replace(/&/g, '&amp;')
   .replace(/</g, '&lt;')
