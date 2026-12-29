@@ -482,6 +482,10 @@
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
           <h3 class="font-bold text-sm text-slate-800">Riwayat Tutup Shift (Blind Close)</h3>
+          <div class="flex gap-1.5">
+  <button type="button" onclick="setShiftHistoryRole('all')" id="sh-role-all" class="px-2.5 py-1 rounded-lg text-xs bg-slate-900 text-white">Semua</button>
+  <button type="button" onclick="setShiftHistoryRole('cashier')" id="sh-role-cashier" class="px-2.5 py-1 rounded-lg text-xs bg-slate-100 text-slate-700">Kasir Saja</button>
+</div>
           <div id="shiftList" class="space-y-2 text-xs text-slate-600"></div>
           <div id="shiftDetailBox" class="hidden p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs space-y-2"></div>
         </div>
@@ -1388,6 +1392,31 @@ function changeCartQty(index, delta) {
   }
 }
 
+
+    const escHtml = (v) => String(v ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;');
+
+async function loadOwnerShiftHistory(storeId, roleFilter = 'all') {
+  let q = db
+    .from('shift_history_view')
+    .select('*')
+    .eq('store_id', storeId)
+    .order('closed_at', { ascending: false, nullsFirst: false });
+
+  if (roleFilter === 'cashier') {
+    q = q.eq('cashier_role', 'cashier');
+  }
+
+  const { data, error } = await q;
+  if (error) {
+    console.error('loadOwnerShiftHistory error:', error);
+    return [];
+  }
+  return data || [];
+}
     function openOpenShiftModal() {
       const modal = document.getElementById('openShiftModal');
       if (modal) {
@@ -1578,28 +1607,33 @@ function changeCartQty(index, delta) {
 
       await loadStaffList();
 
-      const { data: shifts } = await db
-        .from('shifts')
-        .select('*')
-        .eq('store_id', currentProfile.store_id)
-        .eq('status', 'closed')
-        .order('closed_at', { ascending: false })
-        .limit(10);
+     const storeId = currentProfile?.store_id || activeShift?.store_id;
+const shifts = await loadOwnerShiftHistory(storeId, ownerShiftRoleFilter);
 
-      closedShiftsCache = shifts || [];
-      document.getElementById('shiftList').innerHTML = closedShiftsCache.map(s => {
-        const diff = Number(s.variance ?? (Number(s.actual_cash || 0) - Number(s.expected_cash || 0)));
-        return `
-          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <p class="font-semibold">Modal: ${rp(s.opening_cash)} • Kotor: ${rp(s.gross_sales)}</p>
-              <button type="button" onclick="openShiftDetail('${s.id}')" class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">Detail</button>
-            </div>
-            <p class="text-[11px]">Fisik: ${rp(s.actual_cash)} | Kas Sistem: ${rp(s.expected_cash)}</p>
-            <p class="${diff < 0 ? 'text-red-600 font-bold' : 'text-emerald-600 font-bold'}">Selisih: ${rp(diff)}</p>
-          </div>
-        `;
-      }).join('') || '<p class="text-slate-400">Belum ada tutup shift.</p>';
+closedShiftsCache = shifts || [];
+document.getElementById('shiftList').innerHTML = closedShiftsCache.map(s => {
+  const diff = Number(s.variance ?? (Number(s.actual_cash || 0) - Number(s.expected_cash || 0)));
+  const statusBadge = s.status === 'open'
+    ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">OPEN</span>'
+    : '<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px]">CLOSED</span>';
+
+  return `
+    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <p class="font-semibold text-slate-900">${escHtml(s.cashier_name)} <span class="text-[11px] font-normal text-slate-500">(${escHtml(s.cashier_role)})</span></p>
+          <p class="font-semibold text-[11px] text-slate-700">Modal: ${rp(s.opening_cash)} • Kotor: ${rp(s.gross_sales)}</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          ${statusBadge}
+          <button type="button" onclick="openShiftDetail('${escHtml(s.id)}')" class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[11px]">Detail</button>
+        </div>
+      </div>
+      <p class="text-[11px]">Fisik: ${rp(s.actual_cash)} | Kas Sistem: ${rp(s.expected_cash)}</p>
+      <p class="${diff < 0 ? 'text-red-600 font-bold' : 'text-emerald-600 font-bold'}">Selisih: ${rp(diff)}</p>
+    </div>
+  `;
+}).join('') || '<p class="text-slate-400">Belum ada tutup shift.</p>';
 
       const { data: logs } = await db.from('audit_logs').select('*').eq('store_id', currentProfile.store_id).order('created_at', { ascending: false }).limit(15);
       document.getElementById('auditList').innerHTML = (logs || []).map(l => `
